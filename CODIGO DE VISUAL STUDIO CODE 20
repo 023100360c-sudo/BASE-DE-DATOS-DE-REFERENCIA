@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace PROYECTIN_EXAMPLE
+{
+    public partial class Form1 : Form
+    {
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        // 🔹 Cadena de conexión (usa tu base de datos real)
+        private static string cadena = "Data Source=dataepis.uandina.pe,49157;Initial Catalog=BDAcademico;User ID=Csancho;Password=76207793;";
+        private static SqlConnection conexion = new SqlConnection(cadena);
+
+        // 🔹 PROBAR CONEXIÓN AL CARGAR
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+                MessageBox.Show("✅ Conectado correctamente a la base de datos BDAcademico");
+                conexion.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("❌ Error al conectar: " + ex.Message);
+            }
+        }
+
+        // 🔹 AGREGAR ALUMNO
+        private void btnAgregar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (SqlCommand cmd = new SqlCommand("spAgregarAlumno", conexion))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@CodAlumno", textCodAlumno.Text.Trim());
+                    cmd.Parameters.AddWithValue("@APaterno", textAPaterno.Text.Trim());
+                    cmd.Parameters.AddWithValue("@AMaterno", textAMaterno.Text.Trim());
+                    cmd.Parameters.AddWithValue("@Nombres", textNombre.Text.Trim());
+                    cmd.Parameters.AddWithValue("@Usuario", textUsuario.Text.Trim());
+                    cmd.Parameters.AddWithValue("@CodCarrera", textCodCarrera.Text.Trim());
+
+                    conexion.Open();
+
+                    // Leemos solo la primera fila
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            string mensaje = dr["Mensaje"].ToString();
+                            MessageBox.Show(mensaje, "Resultado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                            // Si se agregó correctamente, refresca la tabla
+                            if (mensaje.Contains("correctamente"))
+                            {
+                                dr.Close();
+                                conexion.Close();
+                                btnListar_Click(null, null);
+                                return;
+                            }
+                        }
+                    }
+
+                    conexion.Close();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (conexion.State == ConnectionState.Open)
+                    conexion.Close();
+
+                MessageBox.Show("❌ Error al agregar: " + ex.Message);
+            }
+        }
+
+        // 🔹 ELIMINAR ALUMNO
+        private void btnEliminar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                SqlCommand cmd = new SqlCommand("spEliminarAlumno", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@CodAlumno", textCodAlumno.Text);
+
+                conexion.Open();
+                SqlDataReader dr = cmd.ExecuteReader();
+                if (dr.Read())
+                {
+                    MessageBox.Show(dr["Mensaje"].ToString());
+                }
+                conexion.Close();
+            }
+            catch (Exception ex)
+            {
+                conexion.Close();
+                MessageBox.Show("Error al eliminar: " + ex.Message);
+            }
+        }
+
+        // 🔹 ACTUALIZAR ALUMNO
+        private void button3_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                SqlCommand cmd = new SqlCommand("spActualizarAlumno", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@CodAlumno", textCodAlumno.Text);
+                cmd.Parameters.AddWithValue("@APaterno", textAPaterno.Text);
+                cmd.Parameters.AddWithValue("@AMaterno", textAMaterno.Text);
+                cmd.Parameters.AddWithValue("@Nombres", textNombre.Text);
+                cmd.Parameters.AddWithValue("@Usuario", textUsuario.Text);
+                cmd.Parameters.AddWithValue("@CodCarrera", textCodCarrera.Text);
+
+                conexion.Open();
+                SqlDataReader dr = cmd.ExecuteReader();
+                if (dr.Read())
+                {
+                    MessageBox.Show(dr["Mensaje"].ToString());
+                }
+                conexion.Close();
+            }
+            catch (Exception ex)
+            {
+                conexion.Close();
+                MessageBox.Show("Error al actualizar: " + ex.Message);
+            }
+        }
+
+        // 🔹 LISTAR ALUMNOS
+        private void btnListar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                SqlCommand cmd = new SqlCommand("spListarAlumno", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                dataGridView1.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al listar: " + ex.Message);
+            }
+        }
+
+        // 🔹 BUSCAR ALUMNO POR CÓDIGO
+        private void btnBuscar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                SqlCommand cmd = new SqlCommand("spBuscarAlumno", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@CodAlumno", textCodAlumno.Text);
+
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                dataGridView1.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al buscar: " + ex.Message);
+            }
+        }
+
+        // 🔹 EVENTOS VACÍOS (los que genera VS automáticamente)
+        private void textCodAlumno_TextChanged(object sender, EventArgs e) { }
+        private void lblAPaterno_Click(object sender, EventArgs e) { }
+        private void lblCodAlumno_Click(object sender, EventArgs e) { }
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
+        private void lblCodCarrera_Click(object sender, EventArgs e) { }
+        private void lblUsuarios_Click(object sender, EventArgs e) { }
+        private void lblNombres_Click(object sender, EventArgs e) { }
+        private void lblAMaternos_Click(object sender, EventArgs e) { }
+        private void textCodCarrera_TextChanged(object sender, EventArgs e) { }
+        private void textUsuario_TextChanged(object sender, EventArgs e) { }
+        private void textNombre_TextChanged(object sender, EventArgs e) { }
+        private void textAMaterno_TextChanged(object sender, EventArgs e) { }
+        private void textAPaterno_TextChanged(object sender, EventArgs e) { }
+    }
+}

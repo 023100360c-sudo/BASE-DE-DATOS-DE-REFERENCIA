@@ -1,0 +1,138 @@
+-- Crear la base de datos
+IF DB_ID('BDAcademico') IS NOT NULL
+    DROP DATABASE BDAcademico;
+GO
+
+CREATE DATABASE BDAcademico;
+GO
+
+USE BDAcademico;
+GO
+-- Tabla TUsuario
+IF OBJECT_ID('TUsuario', 'U') IS NOT NULL DROP TABLE TUsuario;
+GO
+CREATE TABLE TUsuario (
+    Usuario VARCHAR(50) PRIMARY KEY,
+    Contrasena VARCHAR(50) NOT NULL
+);
+GO
+
+-- Tabla TAlumno
+IF OBJECT_ID('TAlumno', 'U') IS NOT NULL DROP TABLE TAlumno;
+GO
+CREATE TABLE TAlumno (
+    CodAlumno CHAR(5) PRIMARY KEY,
+    APaterno VARCHAR(50) NOT NULL,
+    AMaterno VARCHAR(50) NOT NULL,
+    Nombres VARCHAR(50) NOT NULL,
+    Usuario VARCHAR(50) UNIQUE NOT NULL,
+    CodCarrera CHAR(3) NOT NULL,
+    FOREIGN KEY (Usuario) REFERENCES TUsuario(Usuario)
+);
+GO
+-- Usuarios
+INSERT INTO TUsuario VALUES ('juanperez', '1234');
+INSERT INTO TUsuario VALUES ('mariagonz', 'abcd');
+INSERT INTO TUsuario VALUES ('carlossoto', 'pass');
+INSERT INTO TUsuario VALUES ('anatorres', 'clave');
+INSERT INTO TUsuario VALUES ('robertopaz', 'admin');
+
+-- Alumnos
+INSERT INTO TAlumno VALUES ('A0001', 'Perez', 'Lopez', 'Juan', 'juanperez', 'C01');
+INSERT INTO TAlumno VALUES ('A0002', 'Gonzales', 'Ramos', 'Maria', 'mariagonz', 'C01');
+INSERT INTO TAlumno VALUES ('A0003', 'Soto', 'Diaz', 'Carlos', 'carlossoto', 'C02');
+INSERT INTO TAlumno VALUES ('A0004', 'Torres', 'Vega', 'Ana', 'anatorres', 'C03');
+INSERT INTO TAlumno VALUES ('A0005', 'Paz', 'Salas', 'Roberto', 'robertopaz', 'C03');
+GO
+--P.A para listar alumnos
+IF OBJECT_ID('spListarAlumno') IS NOT NULL DROP PROC spListarAlumno;
+GO
+CREATE PROC spListarAlumno
+AS
+BEGIN
+    SELECT CodAlumno, APaterno, AMaterno, Nombres, Usuario, CodCarrera
+    FROM TAlumno;
+END;
+GO
+--P.A agregar alumnos
+IF OBJECT_ID('spAgregarAlumno') IS NOT NULL DROP PROC spAgregarAlumno;
+GO
+CREATE PROC spAgregarAlumno
+@CodAlumno CHAR(5),
+@APaterno VARCHAR(50),
+@AMaterno VARCHAR(50),
+@Nombres VARCHAR(50),
+@Usuario VARCHAR(50),
+@CodCarrera CHAR(3)
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM TAlumno WHERE CodAlumno = @CodAlumno)
+        SELECT CodError = 1, Mensaje = 'Error: El código de alumno ya existe';
+    ELSE IF NOT EXISTS (SELECT 1 FROM TUsuario WHERE Usuario = @Usuario)
+        SELECT CodError = 1, Mensaje = 'Error: El usuario no existe en TUsuario';
+    ELSE
+    BEGIN
+        INSERT INTO TAlumno VALUES (@CodAlumno, @APaterno, @AMaterno, @Nombres, @Usuario, @CodCarrera);
+        SELECT CodError = 0, Mensaje = 'Alumno agregado correctamente';
+    END
+END;
+GO
+--P.A actualizar alumno
+IF OBJECT_ID('spActualizarAlumno') IS NOT NULL DROP PROC spActualizarAlumno;
+GO
+CREATE PROC spActualizarAlumno
+@CodAlumno CHAR(5),
+@APaterno VARCHAR(50),
+@AMaterno VARCHAR(50),
+@Nombres VARCHAR(50),
+@Usuario VARCHAR(50),
+@CodCarrera CHAR(3)
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM TAlumno WHERE CodAlumno = @CodAlumno)
+    BEGIN
+        UPDATE TAlumno
+        SET APaterno = @APaterno,
+            AMaterno = @AMaterno,
+            Nombres = @Nombres,
+            Usuario = @Usuario,
+            CodCarrera = @CodCarrera
+        WHERE CodAlumno = @CodAlumno;
+        SELECT CodError = 0, Mensaje = 'Alumno actualizado correctamente';
+    END
+    ELSE
+        SELECT CodError = 1, Mensaje = 'Error: Código de alumno no encontrado';
+END;
+GO
+--P.A eliminar alumnos
+IF OBJECT_ID('spEliminarAlumno') IS NOT NULL DROP PROC spEliminarAlumno;
+GO
+CREATE PROC spEliminarAlumno
+@CodAlumno CHAR(5)
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM TAlumno WHERE CodAlumno = @CodAlumno)
+    BEGIN
+        DELETE FROM TAlumno WHERE CodAlumno = @CodAlumno;
+        SELECT CodError = 0, Mensaje = 'Alumno eliminado correctamente';
+    END
+    ELSE
+        SELECT CodError = 1, Mensaje = 'Error: Alumno no encontrado';
+END;
+GO
+--P.A buscar alumnos por codigos
+IF OBJECT_ID('spBuscarAlumno') IS NOT NULL DROP PROC spBuscarAlumno;
+GO
+CREATE PROC spBuscarAlumno
+@CodAlumno CHAR(5)
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM TAlumno WHERE CodAlumno = @CodAlumno)
+        SELECT CodAlumno, APaterno, AMaterno, Nombres, Usuario, CodCarrera
+        FROM TAlumno
+        WHERE CodAlumno = @CodAlumno;
+    ELSE
+        SELECT CodError = 1, Mensaje = 'Error: Alumno no encontrado';
+END;
+GO
+
